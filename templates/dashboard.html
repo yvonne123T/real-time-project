@@ -13,6 +13,7 @@
   <h1>Welcome, {{ session.full_name }}</h1>
   <div class="top">
     <a class="btn small" href="{{ url_for('new_room') }}">+ Create new room</a>
+    <a class="btn small secondary" href="{{ url_for('profile') }}">Profile</a>
     <a class="btn small secondary" href="{{ url_for('logout') }}">Log out</a>
   </div>
 </div>
