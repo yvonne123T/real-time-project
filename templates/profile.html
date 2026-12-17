@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}My profile{% endblock %}
+{% block cardclass %}wide{% endblock %}
+{% block content %}
+<style>
+  .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: #dbeafe; }
+  .initial { display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: bold; color: #1e40af; }
+  .head { display: flex; align-items: center; gap: 18px; margin: 8px 0 4px; }
+  .head p { margin: 2px 0; color: #6b7280; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 8px; }
+  .box { border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px; }
+  .box h2 { margin-top: 0; }
+  .box button { margin-top: 14px; }
+  input[type=file] { padding: 8px; }
+</style>
+
+<div class="top">
+  <h1>My profile</h1>
+  <div class="top">
+    <a class="btn small secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+    <a class="btn small secondary" href="{{ url_for('logout') }}">Log out</a>
+  </div>
+</div>
+
+<div class="head">
+  {% if info.avatar_url %}
+    <img class="avatar" src="{{ info.avatar_url }}" alt="Your profile picture">
+  {% else %}
+    <div class="avatar initial">{{ (info.full_name or session.full_name or '?')[:1]|upper }}</div>
+  {% endif %}
+  <div>
+    <strong style="font-size:20px">{{ info.full_name or session.full_name }}</strong>
+    <p>{{ session.email }}</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="box">
+    <h2>Update name</h2>
+    <form method="post" action="{{ url_for('update_name') }}">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" maxlength="80" required value="{{ info.full_name or session.full_name }}">
+      <button type="submit">Save name</button>
+    </form>
+  </div>
+
+  <div class="box">
+    <h2>Profile picture</h2>
+    <form method="post" action="{{ url_for('update_avatar') }}" enctype="multipart/form-data">
+      <label for="avatar">Choose an image (JPG, PNG or WEBP, up to 2 MB)</label>
+      <input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp" required>
+      <button type="submit">Upload picture</button>
+    </form>
+  </div>
+
+  <div class="box">
+    <h2>Change password</h2>
+    <form method="post" action="{{ url_for('update_password') }}">
+      <label for="current_password">Current password</label>
+      <input id="current_password" name="current_password" type="password" required>
+      <label for="new_password">New password (at least 8 characters)</label>
+      <input id="new_password" name="new_password" type="password" minlength="8" required>
+      <button type="submit">Change password</button>
+    </form>
+  </div>
+</div>
+
+<h2>Rooms I have joined</h2>
+{% for r in my_rooms %}
+  <div class="room">
+    <div>
+      <strong>{{ r.name }}</strong><span class="badge {{ r.type }}">{{ r.type }}</span>
+      <p>{{ r.description or "No description" }}</p>
+    </div>
+    <a class="btn small" href="{{ url_for('room', room_id=r.id) }}">Open</a>
+  </div>
+{% else %}
+  <p class="empty">You have not joined any room yet.</p>
+{% endfor %}
+{% endblock %}
