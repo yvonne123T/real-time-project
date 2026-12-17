@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block cardclass %}wide{% endblock %}
+{% block content %}
+<style>
+  a.room { color: inherit; text-decoration: none; }
+  a.room:hover { background: #f9fafb; }
+  .search { margin: 14px 0 4px; }
+  .when { font-size: 12px; color: #6b7280; white-space: nowrap; }
+</style>
+
+<div class="top">
+  <h1>Welcome, {{ session.full_name }}</h1>
+  <div class="top">
+    <a class="btn small" href="{{ url_for('new_room') }}">+ Create new room</a>
+    <a class="btn small secondary" href="{{ url_for('logout') }}">Log out</a>
+  </div>
+</div>
+
+<input id="search" class="search" type="search" placeholder="Search rooms by name or description..." autocomplete="off">
+
+<div data-section>
+  <h2>Recent conversations</h2>
+  {% for c in recent %}
+    <a class="room" data-search="{{ c.room_name|lower }}" href="{{ url_for('room', room_id=c.room_id) }}">
+      <div>
+        <strong>{{ c.room_name }}</strong>
+        <p><b>{{ c.sender }}:</b> {{ c.content|truncate(80) }}</p>
+      </div>
+      <time class="when" datetime="{{ c.created_at }}"></time>
+    </a>
+  {% else %}
+    <p class="empty">No conversations yet. The latest messages of your rooms will appear here.</p>
+  {% endfor %}
+  <p class="empty nomatch" style="display:none">No conversations match your search.</p>
+</div>
+
+<div data-section>
+  <h2>My rooms</h2>
+  {% for r in my_rooms %}
+    <div class="room" data-search="{{ (r.name ~ ' ' ~ (r.description or ''))|lower }}">
+      <div>
+        <strong>{{ r.name }}</strong><span class="badge {{ r.type }}">{{ r.type }}</span>
+        <p>{{ r.description or "No description" }}</p>
+      </div>
+      <a class="btn small" href="{{ url_for('room', room_id=r.id) }}">Open</a>
+    </div>
+  {% else %}
+    <p class="empty">You have not joined any room yet. Create one or join an available room below.</p>
+  {% endfor %}
+  <p class="empty nomatch" style="display:none">None of your rooms match your search.</p>
+</div>
+
+<div data-section>
+  <h2>Available rooms</h2>
+  {% for r in available %}
+    <div class="room" data-search="{{ (r.name ~ ' ' ~ (r.description or ''))|lower }}">
+      <div>
+        <strong>{{ r.name }}</strong><span class="badge">public</span>
+        <p>{{ r.description or "No description" }}</p>
+      </div>
+      <form method="post" action="{{ url_for('join_room_route', room_id=r.id) }}">
+        <button class="small" type="submit">Join</button>
+      </form>
+    </div>
+  {% else %}
+    <p class="empty">No other public rooms are available right now.</p>
+  {% endfor %}
+  <p class="empty nomatch" style="display:none">No available rooms match your search.</p>
+</div>
+
+<script>
+  const input = document.getElementById("search");
+
+  function applyFilter() {
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll("[data-section]").forEach((section) => {
+      const rows = section.querySelectorAll("[data-search]");
+      let shown = 0;
+      rows.forEach((row) => {
+        const match = !q || row.dataset.search.includes(q);
+        row.style.display = match ? "" : "none";
+        if (match) shown += 1;
+      });
+      const nomatch = section.querySelector(".nomatch");
+      nomatch.style.display = (q && rows.length && !shown) ? "block" : "none";
+    });
+  }
+  input.addEventListener("input", applyFilter);
+
+  document.querySelectorAll("time.when").forEach((t) => {
+    const d = new Date(t.getAttribute("datetime"));
+    const today = d.toDateString() === new Date().toDateString();
+    t.textContent = today
+      ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString([], { day: "numeric", month: "short" });
+  });
+</script>
+{% endblock %}

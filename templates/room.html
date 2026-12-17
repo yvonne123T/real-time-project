@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ room.name }}{% endblock %}
+{% block cardclass %}wide{% endblock %}
+{% block content %}
+<style>
+  .layout { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .chat { flex: 1 1 480px; min-width: 0; }
+  .side { flex: 0 0 200px; }
+  #messages { height: 380px; overflow-y: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; background: #f9fafb; }
+  .bubble { max-width: 80%; margin: 8px 0; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #e5e7eb; word-wrap: break-word; }
+  .bubble.mine { margin-left: auto; background: #dbeafe; border-color: #bfdbfe; }
+  .bubble .who { font-size: 12px; color: #6b7280; margin-bottom: 2px; }
+  .bubble .who b { color: #111827; }
+  .send { display: flex; gap: 8px; margin-top: 10px; }
+  .send input { flex: 1; }
+  .send button { width: auto; margin: 0; padding: 10px 18px; }
+  .side h2 { margin-top: 0; }
+  .online { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  .online li { padding: 4px 0; }
+  .online li::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e; margin-right: 8px; }
+  #chat-error { display: none; }
+</style>
+
+<div class="top">
+  <h1>{{ room.name }} <span class="badge {{ room.type }}">{{ room.type }}</span></h1>
+  <a class="btn small secondary" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+</div>
+<p>{{ room.description or "No description" }}</p>
+<p class="empty">{{ member_count }} member{{ '' if member_count == 1 else 's' }}</p>
+
+{% if is_member %}
+  <div id="chat-error" class="msg error"></div>
+  <div class="layout">
+    <div class="chat">
+      <div id="messages"></div>
+      <form class="send" id="send-form">
+        <input id="content" maxlength="2000" autocomplete="off" placeholder="Type a message..." required>
+        <button type="submit">Send</button>
+      </form>
+    </div>
+    <div class="side">
+      <h2>Online (<span id="online-count">0</span>)</h2>
+      <ul class="online" id="online-list"></ul>
+      <form method="post" action="{{ url_for('leave_room_route', room_id=room.id) }}" style="margin-top:20px">
+        <button class="small secondary" type="submit">Leave room</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+  <script>
+    const roomId = "{{ room.id }}";
+    const myId = "{{ session.user_id }}";
+    const baseTitle = document.title;
+    const box = document.getElementById("messages");
+    const errorBox = document.getElementById("chat-error");
+    let unread = 0;
+
+    const socket = io();
+
+    function esc(text) {
+      const d = document.createElement("div");
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    function addMessage(m) {
+      const when = new Date(m.created_at);
+      const time = when.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const mine = m.user_id === myId ? " mine" : "";
+      box.insertAdjacentHTML("beforeend",
+        `<div class="bubble${mine}"><div class="who"><b>${esc(m.full_name)}</b> &middot; <span title="${esc(when.toLocaleString())}">${time}</span></div>${esc(m.content)}</div>`);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    socket.on("connect", () => {
+      errorBox.style.display = "none";
+      socket.emit("join_chat", { room_id: roomId });
+    });
+
+    socket.on("history", (messages) => {
+      box.innerHTML = "";
+      messages.forEach(addMessage);
+    });
+
+    socket.on("new_message", (m) => {
+      addMessage(m);
+      if (m.user_id !== myId && document.hidden) {
+        unread += 1;
+        document.title = "(" + unread + ") New message - " + baseTitle;
+      }
+    });
+
+    socket.on("presence", (users) => {
+      document.getElementById("online-count").textContent = users.length;
+      document.getElementById("online-list").innerHTML =
+        users.map(u => "<li>" + esc(u.full_name) + (u.user_id === myId ? " (you)" : "") + "</li>").join("");
+    });
+
+    socket.on("chat_error", (d) => {
+      errorBox.textContent = d.message;
+      errorBox.style.display = "block";
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { unread = 0; document.title = baseTitle; }
+    });
+
+    document.getElementById("send-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("content");
+      const text = input.value.trim();
+      if (!text) return;
+      socket.emit("send_message", { content: text });
+      input.value = "";
+    });
+  </script>
+{% else %}
+  <form method="post" action="{{ url_for('join_room_route', room_id=room.id) }}">
+    <button class="small" type="submit">Join this room to start chatting</button>
+  </form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,6 @@
+flask
+flask-socketio
+simple-websocket
+gunicorn
+supabase
+python-dotenv

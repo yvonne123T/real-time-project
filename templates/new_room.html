@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Create a room{% endblock %}
+{% block content %}
+<h1>Create a chat room</h1>
+<form method="post">
+  <label for="name">Room name</label>
+  <input id="name" name="name" maxlength="60" required placeholder="e.g. Programming Discussion" value="{{ name or '' }}">
+
+  <label for="description">Room description</label>
+  <textarea id="description" name="description" rows="3" placeholder="What is this room about?">{{ description or '' }}</textarea>
+
+  <label for="type">Room type</label>
+  <select id="type" name="type">
+    <option value="public" {% if type != 'private' %}selected{% endif %}>Public - anyone can find and join</option>
+    <option value="private" {% if type == 'private' %}selected{% endif %}>Private - only members can see it</option>
+  </select>
+
+  <button type="submit">Create room</button>
+</form>
+<p class="small"><a href="{{ url_for('dashboard') }}">Back to dashboard</a></p>
+{% endblock %}

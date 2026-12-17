@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Choose a new password</h1>
+<div id="status" class="msg error" style="display:none"></div>
+
+<form id="reset-form" style="display:none">
+  <label for="password">New password (at least 8 characters)</label>
+  <input id="password" type="password" minlength="8" required>
+  <button type="submit">Save new password</button>
+</form>
+
+<p id="waiting" class="small">Checking your reset link...</p>
+<p class="small"><a href="{{ url_for('login') }}">Back to login</a></p>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const client = supabase.createClient("{{ supabase_url }}", "{{ supabase_key }}",
+    { auth: { flowType: "implicit" } });
+  const statusBox = document.getElementById("status");
+
+  function show(text, kind) {
+    statusBox.className = "msg " + kind;
+    statusBox.textContent = text;
+    statusBox.style.display = "block";
+  }
+
+  client.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      document.getElementById("waiting").style.display = "none";
+      document.getElementById("reset-form").style.display = "block";
+    }
+  });
+
+  setTimeout(() => {
+    if (document.getElementById("reset-form").style.display === "none") {
+      document.getElementById("waiting").style.display = "none";
+      show("This reset link is invalid or has expired. Please request a new one.", "error");
+    }
+  }, 4000);
+
+  document.getElementById("reset-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { error } = await client.auth.updateUser({ password: document.getElementById("password").value });
+    if (error) return show(error.message, "error");
+    show("Password changed. Redirecting to login...", "success");
+    await client.auth.signOut();
+    setTimeout(() => { window.location = "{{ url_for('login') }}"; }, 2000);
+  });
+</script>
+{% endblock %}

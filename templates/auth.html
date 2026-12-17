@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Real-Time Chat Rooms</h1>
+
+<div class="tabs">
+  <button type="button" id="tab-login" onclick="showTab('login')">Login</button>
+  <button type="button" id="tab-register" onclick="showTab('register')">Register</button>
+</div>
+
+<form id="form-login" method="post" action="{{ url_for('login') }}">
+  <label for="l-email">Email address</label>
+  <input id="l-email" name="email" type="email" required value="{{ email or '' }}">
+  <label for="l-password">Password</label>
+  <input id="l-password" name="password" type="password" required>
+  <button type="submit">Login</button>
+  <p class="small"><a href="{{ url_for('forgot') }}">Forgot password?</a></p>
+</form>
+
+<form id="form-register" method="post" action="{{ url_for('register') }}">
+  <label for="r-name">Full name</label>
+  <input id="r-name" name="full_name" type="text" required value="{{ full_name or '' }}">
+  <label for="r-email">Email address</label>
+  <input id="r-email" name="email" type="email" required value="{{ email or '' }}">
+  <label for="r-password">Password (at least 8 characters)</label>
+  <input id="r-password" name="password" type="password" minlength="8" required>
+  <button type="submit">Register</button>
+</form>
+
+<script>
+  function showTab(tab) {
+    document.getElementById("form-login").style.display = tab === "login" ? "block" : "none";
+    document.getElementById("form-register").style.display = tab === "register" ? "block" : "none";
+    document.getElementById("tab-login").classList.toggle("active", tab === "login");
+    document.getElementById("tab-register").classList.toggle("active", tab === "register");
+  }
+  showTab("{{ tab }}");
+</script>
+{% endblock %}
